@@ -1,48 +1,17 @@
-module Period #:nodoc:
-  class Year #:nodoc:
-    attr_reader :start, :finish
-    attr_reader :year
+# frozen_string_literal: true
 
-    def initialize(year: Period.current_time.year)
+module Period
+  class Year < Value
+    TYPE = :year
+    LABEL = /\A([0-9]{4})\z/
+    COMPONENTS = [:year].freeze
+    FORMAT = "%04d"
+    MONTHS = 12
+
+    def initialize(year:)
+      validate_year(year)
       @year = year
-
-      time = Time.local(year)
-
-      @start  = time.beginning_of_year
-      @finish = time.end_of_year
-    end
-
-    def self.from(time: Period.current_time, string: nil)
-      if string
-        new(year: string.to_i)
-      else
-        new(year: time.year)
-      end
-    end
-
-    def previous
-      self.class.new(year: year - 1)
-    end
-    alias prev previous
-
-    def next
-      self.class.new(year: year + 1)
-    end
-
-    def ==(other)
-      other.instance_of?(self.class) && year == other.year
-    end
-
-    def cover?(time)
-      to_r.cover?(time)
-    end
-
-    def to_r
-      (start..finish)
-    end
-
-    def to_s
-      year.to_s
+      month_boundaries(1)
     end
   end
 end
