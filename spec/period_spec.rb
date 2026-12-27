@@ -106,6 +106,8 @@ RSpec.describe Period, :aggregate_failures do
       abort if defined?(Rails) || defined?(ActiveSupport) || defined?(TZInfo)
       abort if [Date, DateTime, Time, String].any? { |klass| klass.method_defined?(:to_period) }
       abort unless Period::Year.current(time_zone: "UTC").is_a?(Period::Year)
+      abort unless Period::Year.current(time_zone: "+05:30").is_a?(Period::Year)
+      abort if defined?(TZInfo)
     RUBY
   end
 end

@@ -16,7 +16,8 @@ Dir.mktmpdir("period-package") do |directory|
     abort "Runtime dependencies must be empty" unless specification.runtime_dependencies.empty?
     abort "Unexpected minimum Ruby" unless specification.required_ruby_version.to_s == ">= 3.4.0"
     required = %w[README.md CHANGELOG.md RELEASING.md MIT-LICENSE
-      lib/period.rb lib/period/core_ext.rb lib/period/active_record.rb lib/period/railtie.rb]
+      lib/period.rb lib/period/core_ext.rb lib/period/active_record.rb lib/period/railtie.rb
+      lib/period/active_record/integration.rb lib/period/time_zone/named_zone.rb]
     abort "Missing package files" unless (required - specification.files).empty?
     Gem::Package.build(specification, false, false, artifact) unless existing_artifact
     packaged = Gem::Package.new(artifact).spec
@@ -52,12 +53,14 @@ Dir.mktmpdir("period-package") do |directory|
     abort "Calendar failed" unless week.start_date == Date.new(2025, 12, 28)
     abort "UTC failed" unless quarter.to_time_range(time_zone: "UTC") == (Time.utc(2026, 7, 1)...Time.utc(2026, 10, 1))
     abort "Fixed offset failed" unless Period::Year.from(Time.utc(2027, 1, 1, 7), time_zone: "-08:00").to_s == "2026"
+    abort "TZInfo loaded for fixed offset" if defined?(TZInfo)
     begin
       Period::Day.current(time_zone: "Europe/Berlin")
       abort "Named zone worked without optional TZInfo"
     rescue LoadError => error
       abort error.message unless error.message.include?("optional tzinfo gem")
     end
+    abort "UTC failed after optional dependency error" unless quarter.to_time_range(time_zone: "UTC").begin.utc?
     require "period/core_ext"
     abort "Core extension failed" unless "2026-H1".to_period == Period::HalfYear.new(year: 2026, half: 1)
     puts "Installed #{installed.full_name} on Ruby #{RUBY_VERSION}: isolated standalone smoke passed"

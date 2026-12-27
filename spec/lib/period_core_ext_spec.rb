@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "period/core_ext"
+
 RSpec.describe Period, :aggregate_failures do
   it "installs the extensions only when requested and delegates to Period" do # standard:disable RSpec/ExampleLength
     expect_ruby_success(<<~RUBY)
@@ -21,7 +23,6 @@ RSpec.describe Period, :aggregate_failures do
   end
 
   it "provides the same API in the running process" do
-    require "period/core_ext"
     expect(Date.new(2026, 12, 27).to_period(:month).to_s).to eq("2026-12")
     expect(Time.utc(2027, 1, 1, 7, 50).to_period(:year, time_zone: "-08:00").to_s).to eq("2026")
     expect("2026-Q3".to_period(:quarter).to_s).to eq("2026-Q3")

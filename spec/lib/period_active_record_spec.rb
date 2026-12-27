@@ -1,44 +1,44 @@
 # frozen_string_literal: true
 
-unless ENV.fetch("RAILS_VERSION", "").empty?
-  require "active_record"
-  require "active_support/core_ext/time"
-  require "active_support/core_ext/date"
-  require "period/active_record"
+return if ENV.fetch("RAILS_VERSION", "").empty?
 
-  ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
-  ActiveRecord::Schema.verbose = false
-  ActiveRecord::Schema.define do
-    create_table :reports do |t|
-      t.string :generic
-      t.string :billing_month
-      t.string :reporting_week
-      t.string :default_month
-      t.string :unvalidated
-      t.string :stable_week
-      t.string :year
-      t.string :half_year
-      t.string :quarter
-      t.string :day
-    end
+require "active_record"
+require "active_support/core_ext/time"
+require "active_support/core_ext/date"
+require "period/active_record"
+
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+ActiveRecord::Schema.verbose = false
+ActiveRecord::Schema.define do
+  create_table :reports do |t|
+    t.string :generic
+    t.string :billing_month
+    t.string :reporting_week
+    t.string :default_month
+    t.string :unvalidated
+    t.string :stable_week
+    t.string :year
+    t.string :half_year
+    t.string :quarter
+    t.string :day
   end
+end
 
-  class PeriodSpecReport < ActiveRecord::Base
-    self.table_name = "reports"
+class PeriodSpecReport < ActiveRecord::Base
+  self.table_name = "reports"
 
-    attribute :generic, :period
-    attribute :billing_month, :period_month
-    attribute :reporting_week, :period_week, calendar: :us
-    validates :billing_month, :reporting_week, :generic, period: true
+  attribute :generic, :period
+  attribute :billing_month, :period_month
+  attribute :reporting_week, :period_week, calendar: :us
+  validates :billing_month, :reporting_week, :generic, period: true
 
-    period :default_month, type: :month, validate: true, default: -> { Period::Month.parse!("2026-12") }
-    period :unvalidated, type: :month
-    period :stable_week, type: :week
-    period :year, type: :year
-    period :half_year, type: :half_year
-    period :quarter, type: :quarter
-    period :day, type: :day
-  end
+  period :default_month, type: :month, validate: true, default: -> { Period::Month.parse!("2026-12") }
+  period :unvalidated, type: :month
+  period :stable_week, type: :week
+  period :year, type: :year
+  period :half_year, type: :half_year
+  period :quarter, type: :quarter
+  period :day, type: :day
 end
 
 RSpec.describe Period, :aggregate_failures, :rails do
@@ -206,7 +206,13 @@ RSpec.describe Period, :aggregate_failures, :rails do
       report = Report.create!(week: "2026-W01").reload
       abort unless report.week.calendar.week_starts_on == :sunday
       abort if [Date, Time, String].any? { |klass| klass.method_defined?(:to_period) }
+      require "period/active_record"
+      abort unless Report.find(report.id).week.calendar.week_starts_on == :sunday
     RUBY
+  end
+
+  it "does not load Active Record in a Rails application that does not use it" do
+    expect_ruby_success(File.read(File.expand_path("../support/rails_without_active_record.rb", __dir__)))
   end
 
   it "registers the generic macro and uses canonical type identities" do # standard:disable RSpec/ExampleLength

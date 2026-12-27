@@ -12,6 +12,7 @@ require "period/quarter"
 require "period/month"
 require "period/week"
 require "period/day"
+require "period/railtie" if defined?(Rails::Railtie)
 
 module Period
   class ParseError < ArgumentError; end
@@ -49,5 +50,3 @@ module Period
     end
   end
 end
-
-require "period/railtie" if defined?(Rails::Railtie)

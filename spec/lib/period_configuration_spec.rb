@@ -27,10 +27,10 @@ RSpec.describe Period, :aggregate_failures do
   it "restores contexts after exceptions and validation errors" do # standard:disable RSpec/ExampleLength
     described_class.with_context(calendar: :us) do
       expect do
-        described_class.with_context(calendar: :iso) { raise "failure" }
-      end.to raise_error("failure")
+        described_class.with_context(calendar: :iso) { raise IOError, "failure" }
+      end.to raise_error(IOError, "failure")
       expect do
-        described_class.with_context(calendar: :invalid) { raise "not reached" }
+        described_class.with_context(calendar: :invalid) { raise IOError, "not reached" }
       end.to raise_error(ArgumentError)
       expect(Period::Week.parse!("2026-W01").calendar.week_starts_on).to eq(:sunday)
     end

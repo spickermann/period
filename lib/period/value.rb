@@ -59,6 +59,8 @@ module Period
           new(year: date.year, half: (date.month - 1) / 6 + 1)
         when :year
           new(year: date.year)
+        else
+          raise ArgumentError, "Unsupported period type: #{self::TYPE.inspect}"
         end
       end
     end

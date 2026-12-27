@@ -10,11 +10,15 @@ module Period
     TIMESTAMP = /\A([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})[T ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(\.[0-9]+)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?\z/
     OFFSET = /\A[+-](?:[01][0-9]|2[0-3]):?[0-5][0-9]\z/
 
-    module_function
+    extend self
+
+    class Adapter; end
+
+    autoload :NamedZone, "period/time_zone/named_zone"
 
     def resolve(value)
       case value
-      when FixedOffset, NamedZone then value
+      when Adapter then value
       when "UTC", "Z" then FixedOffset.new("UTC")
       when String
         OFFSET.match?(value) ? FixedOffset.new(value) : resolve_named_zone(value)
@@ -25,10 +29,9 @@ module Period
     def active_support_zone(value)
       return unless defined?(ActiveSupport::TimeZone)
 
-      case value
-      when ActiveSupport::TimeZone then value
-      when String then ActiveSupport::TimeZone[value]
-      end
+      return value if value.is_a?(ActiveSupport::TimeZone)
+
+      ActiveSupport::TimeZone[value] if value.is_a?(String)
     end
 
     def resolve_named_zone(value)
@@ -36,16 +39,11 @@ module Period
       return NamedZone.new(zone.tzinfo) if zone
       raise ArgumentError, "Invalid time zone: #{value.inspect}" unless value.is_a?(String)
 
-      begin
-        require "tzinfo"
-      rescue LoadError
-        raise LoadError, "Named time zones require the optional tzinfo gem; add gem \"tzinfo\" to your Gemfile"
-      end
-      begin
-        NamedZone.new(TZInfo::Timezone.get(value))
-      rescue TZInfo::InvalidTimezoneIdentifier
-        raise ArgumentError, "Unknown time zone: #{value.inspect}"
-      end
+      NamedZone.from_identifier(value)
+    rescue LoadError => error
+      raise unless error.path == "tzinfo"
+
+      raise LoadError, "Named time zones require the optional tzinfo gem; add gem \"tzinfo\" to your Gemfile"
     end
 
     def date_for(value, zone)
@@ -112,7 +110,7 @@ module Period
       end
     end
 
-    class FixedOffset
+    class FixedOffset < Adapter
       def initialize(offset)
         @offset = offset.dup.freeze
         freeze
@@ -125,39 +123,6 @@ module Period
       def at_local(wall_time, **)
         localize(Time.new(wall_time.year, wall_time.month, wall_time.day,
           wall_time.hour, wall_time.min, wall_time.sec + wall_time.subsec, @offset))
-      end
-    end
-
-    class NamedZone
-      def initialize(tzinfo)
-        @tzinfo = tzinfo
-        freeze
-      end
-
-      def localize(time)
-        @tzinfo.to_local(time.getutc)
-      end
-
-      def at_local(wall_time, strict: false)
-        periods = @tzinfo.periods_for_local(wall_time)
-        unless periods.empty?
-          # A repeated wall clock time denotes the earlier instant.
-          offset = periods.map(&:observed_utc_offset).max
-          return localize(wall_time - offset)
-        end
-
-        raise InvalidInput, "Nonexistent local timestamp: #{wall_time}" if strict
-
-        # A forward transition may skip midnight or an entire civil date.
-        # Locate the transition whose local gap contains the requested boundary.
-        transition = @tzinfo.transitions_up_to(wall_time + 172_800, wall_time - 172_800).find do |candidate|
-          before = candidate.at.to_time + candidate.previous_offset.observed_utc_offset
-          after = candidate.at.to_time + candidate.offset.observed_utc_offset
-          before <= wall_time && wall_time < after
-        end
-        raise ArgumentError, "Unable to resolve local time #{wall_time}" unless transition
-
-        localize(transition.at.to_time)
       end
     end
   end
