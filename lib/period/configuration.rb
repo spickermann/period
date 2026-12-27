@@ -27,14 +27,14 @@ module Period
     end
 
     def with_context(calendar: nil, time_zone: nil)
-      previous = Thread.current[:period_context]
-      context = (previous || {}).dup
-      context[:calendar] = Calendar.resolve(calendar) unless calendar.nil?
-      context[:time_zone] = TimeZone.resolve(time_zone) unless time_zone.nil?
-      Thread.current[:period_context] = context.freeze
+      previous = Fiber[:period_context]
+      options = context.dup
+      options[:calendar] = Calendar.resolve(calendar) unless calendar.nil?
+      options[:time_zone] = TimeZone.resolve(time_zone) unless time_zone.nil?
+      Fiber[:period_context] = [Fiber.current, options.freeze].freeze
       yield
     ensure
-      Thread.current[:period_context] = previous
+      Fiber[:period_context] = previous
     end
 
     def resolve_calendar(explicit = nil)
@@ -57,19 +57,28 @@ module Period
     private
 
     def context
-      Thread.current[:period_context] || {}
+      # Fiber storage is inherited by new fibers and threads; period contexts are not.
+      owner, options = Fiber[:period_context]
+      owner.equal?(Fiber.current) ? options : {}
     end
 
     def framework_calendar(storage: false)
-      weekday = if storage && defined?(Rails) && Rails.respond_to?(:application) && Rails.application
-        Rails.application.config.beginning_of_week
-      elsif storage && Date.respond_to?(:beginning_of_week_default)
-        Date.beginning_of_week_default
-      elsif Date.respond_to?(:beginning_of_week)
-        Date.beginning_of_week
-      end
-
+      weekday = storage ? storage_weekday : framework_weekday
       weekday ? Calendar.new(week_starts_on: weekday, minimum_days_in_first_week: 4) : :iso
+    end
+
+    def storage_weekday
+      if defined?(Rails) && Rails.respond_to?(:application) && Rails.application
+        Rails.application.config.beginning_of_week
+      elsif Date.respond_to?(:beginning_of_week_default)
+        Date.beginning_of_week_default
+      else
+        framework_weekday
+      end
+    end
+
+    def framework_weekday
+      Date.beginning_of_week if Date.respond_to?(:beginning_of_week)
     end
   end
 end

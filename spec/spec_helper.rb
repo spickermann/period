@@ -23,15 +23,11 @@ end
 
 require "period"
 require "open3"
-require "rbconfig"
 
 module PeriodSpecHelpers
-  def ruby_process(source)
-    Open3.capture3(RbConfig.ruby, "-I", File.expand_path("../lib", __dir__), "-e", source)
-  end
-
   def expect_ruby_success(source)
-    output, error, status = ruby_process(source)
+    # Source is defined by the specs, not external input. Keep it out of the command arguments.
+    output, error, status = Open3.capture3("ruby", "-Ilib", "-", stdin_data: source, chdir: File.expand_path("..", __dir__))
     expect(status.success?).to be(true), "#{output}\n#{error}"
   end
 end

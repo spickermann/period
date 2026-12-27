@@ -79,7 +79,7 @@ RSpec.describe Period, :aggregate_failures do
     it "rejects ambiguous inputs and unsupported types" do
       expect { described_class.from("01/02/2026", type: :day) }.to raise_error(ArgumentError)
       expect { described_class.from("2026-Q3", type: :year) }.to raise_error(ArgumentError)
-      expect { described_class.from(Date.today, type: :hour) }.to raise_error(ArgumentError)
+      expect { described_class.from(Date.new(2026, 12, 27), type: :hour) }.to raise_error(ArgumentError)
       expect { Period::Month.from(nil) }.to raise_error(ArgumentError)
     end
 

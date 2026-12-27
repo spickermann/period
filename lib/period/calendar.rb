@@ -27,7 +27,8 @@ module Period
         week_starts_on == other.week_starts_on &&
         minimum_days_in_first_week == other.minimum_days_in_first_week
     end
-    alias_method :eql?, :==
+
+    def eql?(other) = self == other
 
     def hash
       [self.class, week_starts_on, minimum_days_in_first_week].hash

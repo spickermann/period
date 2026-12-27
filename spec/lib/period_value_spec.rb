@@ -70,7 +70,7 @@ RSpec.describe Period, :aggregate_failures do
     expect(month.overlap?(week)).to be(true)
     expect(week.overlap?(month)).to be(true)
     expect(month.overlap?(month.next)).to be(false)
-    expect { month.overlap?(Date.today) }.to raise_error(ArgumentError)
+    expect { month.overlap?(Date.new(2026, 12, 27)) }.to raise_error(ArgumentError)
   end
 
   it "enumerates chronologically and uses complete containment when requested" do # standard:disable RSpec/ExampleLength

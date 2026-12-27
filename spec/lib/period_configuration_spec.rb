@@ -62,6 +62,14 @@ RSpec.describe Period, :aggregate_failures do
     expect(Period::Week.parse!("2026-W01").calendar.week_starts_on).to eq(:monday)
   end
 
+  it "does not inherit context into fibers or threads created inside the block" do
+    described_class.with_context(calendar: :us) do
+      expect(Fiber.new { Period::Week.parse!("2026-W01").calendar.week_starts_on }.resume).to eq(:monday)
+      expect(Thread.new { Period::Week.parse!("2026-W01").calendar.week_starts_on }.value).to eq(:monday)
+      expect(Period::Week.parse!("2026-W01").calendar.week_starts_on).to eq(:sunday)
+    end
+  end
+
   it "isolates thread contexts while both are active" do # standard:disable RSpec/ExampleLength
     entered = Queue.new
     release = Queue.new

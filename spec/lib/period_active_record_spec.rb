@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-if !ENV.fetch("RAILS_VERSION", "").empty?
+unless ENV.fetch("RAILS_VERSION", "").empty?
   require "active_record"
   require "active_support/core_ext/time"
   require "active_support/core_ext/date"

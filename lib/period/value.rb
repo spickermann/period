@@ -9,8 +9,7 @@ module Period
     class << self
       def parse(label, calendar: nil)
         rules = Period.resolve_calendar(calendar)
-        return unless label.is_a?(String) && label.valid_encoding? && label.encoding.ascii_compatible?
-        return if label.include?("\0")
+        return unless valid_label?(label)
 
         match = self::LABEL.match(label.strip)
         return unless match
@@ -40,6 +39,10 @@ module Period
       end
 
       private
+
+      def valid_label?(label)
+        label.is_a?(String) && label.valid_encoding? && label.encoding.ascii_compatible? && !label.include?("\0")
+      end
 
       def from_date(date, rules)
         case self::TYPE
@@ -76,12 +79,14 @@ module Period
     def as_json(*)
       to_s
     end
-    alias_method :to_param, :to_s
+
+    def to_param = to_s
 
     def ==(other)
       compatible?(other) && start_date == other.start_date
     end
-    alias_method :eql?, :==
+
+    def eql?(other) = self == other
 
     def hash
       [self.class, start_date, calendar_rules].hash
@@ -98,7 +103,8 @@ module Period
     def previous
       self - 1
     end
-    alias_method :prev, :previous
+
+    def prev = previous
 
     def +(other)
       validate_count(other)
@@ -122,7 +128,8 @@ module Period
     def to_date_range
       start_date..end_date
     end
-    alias_method :to_range, :to_date_range
+
+    def to_range = to_date_range
 
     def to_time_range(time_zone: nil)
       zone = Period.resolve_time_zone(time_zone) || TimeZone.resolve("UTC")

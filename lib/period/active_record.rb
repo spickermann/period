@@ -20,14 +20,13 @@ module Period
       end
 
       def cast(value)
-        if value.is_a?(Value)
+        case value
+        when Value
           value if compatible?(value)
-        elsif value.is_a?(String)
+        when String
           parser.parse(value, calendar: calendar)
-        elsif value.is_a?(DateTime) || value.is_a?(Time)
-          @period_class&.from(value, calendar: calendar)
-        elsif value.is_a?(Date)
-          (@period_class || Day).from(value, calendar: calendar)
+        else
+          cast_temporal(value)
         end
       rescue InvalidInput, RangeError
         nil
@@ -50,13 +49,22 @@ module Period
       def ==(other)
         super && period_type == other.period_type && calendar == other.calendar
       end
-      alias_method :eql?, :==
+
+      def eql?(other) = self == other
 
       def hash
         [super, period_type, calendar].hash
       end
 
       private
+
+      def cast_temporal(value)
+        if value.is_a?(DateTime) || value.is_a?(Time)
+          @period_class&.from(value, calendar: calendar)
+        elsif value.is_a?(Date)
+          (@period_class || Day).from(value, calendar: calendar)
+        end
+      end
 
       def parser
         @period_class || Period
