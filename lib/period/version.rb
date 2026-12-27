@@ -2,11 +2,10 @@
 
 module Period
   module VERSION
-    MAJOR = 0
+    MAJOR = 1
     MINOR = 0
-    BUILD = 1
-    PRE = "pre"
+    BUILD = 0
 
-    STRING = [MAJOR, MINOR, BUILD, PRE].join(".").freeze
+    STRING = [MAJOR, MINOR, BUILD].join(".").freeze
   end
 end

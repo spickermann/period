@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-27
 
 - Implement immutable Gregorian year, half-year, quarter, month, week and day value objects.
 - Add strict and tolerant parsing, explicit constructors, date/time conversion, navigation,
